@@ -8,91 +8,87 @@ struct ContentView: View {
     private let stockRoIURL = URL(string: "https://www.txsolve.com/stockroi99")!
     private let deepPocketURL = URL(string: "https://www.txsolve.com/testdp")!
 
+    private let darkBg = Color(red: 0.06, green: 0.09, blue: 0.12)
+
     var body: some View {
-        GeometryReader { proxy in
-            let topInset = proxy.safeAreaInsets.top
+        ZStack(alignment: .top) {
+            (activeURL == nil ? Color.white : darkBg)
+                .ignoresSafeArea()
 
-            ZStack(alignment: .top) {
-                Color.white
-                    .edgesIgnoringSafeArea(.all)
-
-                if let url = activeURL {
-                    VStack(spacing: 0) {
-                        // Top spacer matching exact Dynamic Island / status bar height so bar isn't covered
-                        Color(.systemGray6)
-                            .frame(height: topInset)
-
-                        // Slim 26pt bar with Home button and centered title
-                        HStack(spacing: 6) {
-                            Button(action: {
-                                activeURL = nil
-                                pageTitle = ""
-                            }) {
-                                HStack(spacing: 2) {
-                                    Image(systemName: "chevron.left")
-                                        .font(.system(size: 12, weight: .semibold))
-                                    Text("Home")
-                                        .font(.system(size: 12, weight: .medium))
-                                }
-                                .foregroundColor(.blue)
+            if let url = activeURL {
+                VStack(spacing: 0) {
+                    // Ultra-slim 20pt bar flush at top edge
+                    HStack(spacing: 4) {
+                        Button(action: {
+                            activeURL = nil
+                            pageTitle = ""
+                        }) {
+                            HStack(spacing: 2) {
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: 11, weight: .semibold))
+                                Text("Home")
+                                    .font(.system(size: 11, weight: .medium))
                             }
-
-                            Text(pageTitle.isEmpty ? "TxSolve" : pageTitle)
-                                .font(.system(size: 12, weight: .semibold))
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                                .frame(maxWidth: .infinity, alignment: .center)
-
-                            Color.clear
-                                .frame(width: 44, height: 1)
+                            .foregroundColor(.yellow)
                         }
-                        .padding(.horizontal, 8)
-                        .frame(height: 26)
-                        .background(Color(.systemGray6))
 
-                        FullCapabilityWebView(url: url, title: $pageTitle)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        Text(pageTitle.isEmpty ? "TxSolve" : pageTitle)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .frame(maxWidth: .infinity, alignment: .center)
+
+                        Color.clear
+                            .frame(width: 38, height: 1)
                     }
-                    .frame(width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing,
-                           height: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom)
-                    .edgesIgnoringSafeArea(.all)
-                } else {
-                    VStack(spacing: 16) {
-                        Text("TxSolve")
-                            .font(.system(size: 28, weight: .bold))
-                            .padding(.bottom, 4)
+                    .padding(.horizontal, 8)
+                    .frame(height: 20)
+                    .background(darkBg)
 
-                        Button(action: {
-                            activeURL = stockRoIURL
-                        }) {
-                            Text("StockRoI")
-                                .font(.headline)
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 16)
-                                .background(Color.blue)
-                                .cornerRadius(12)
-                        }
-
-                        Button(action: {
-                            activeURL = deepPocketURL
-                        }) {
-                            Text("DeepPocket")
-                                .font(.headline)
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 16)
-                                .background(Color.green)
-                                .cornerRadius(12)
-                        }
-                    }
-                    .padding(.horizontal, 24)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    FullCapabilityWebView(url: url, title: $pageTitle)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(darkBg)
                 }
+                .ignoresSafeArea()
+            } else {
+                VStack(spacing: 16) {
+                    Text("TxSolve")
+                        .font(.system(size: 28, weight: .bold))
+                        .foregroundColor(.black)
+                        .padding(.bottom, 4)
+
+                    Button(action: {
+                        activeURL = stockRoIURL
+                    }) {
+                        Text("StockRoI")
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                            .background(Color.blue)
+                            .cornerRadius(12)
+                    }
+
+                    Button(action: {
+                        activeURL = deepPocketURL
+                    }) {
+                        Text("DeepPocket")
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                            .background(Color.green)
+                            .cornerRadius(12)
+                    }
+                }
+                .padding(.horizontal, 24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.white)
+                .ignoresSafeArea()
             }
         }
-        .edgesIgnoringSafeArea(.all)
-        .statusBar(hidden: false)
+        .ignoresSafeArea()
     }
 }
 
@@ -116,11 +112,15 @@ struct FullCapabilityWebView: UIViewRepresentable {
         config.mediaTypesRequiringUserActionForPlayback = []
         config.websiteDataStore = .default()
 
-        let webView = WKWebView(frame: .zero, configuration: config)
+        let webView = WKWebView(frame: UIScreen.main.bounds, configuration: config)
+        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = true
         webView.allowsLinkPreview = true
+        webView.isOpaque = false
+        webView.backgroundColor = UIColor(red: 0.06, green: 0.09, blue: 0.12, alpha: 1.0)
+        webView.scrollView.backgroundColor = UIColor(red: 0.06, green: 0.09, blue: 0.12, alpha: 1.0)
         webView.scrollView.contentInsetAdjustmentBehavior = .never
 
         // Standard mobile Safari User-Agent for proper mobile viewport scaling

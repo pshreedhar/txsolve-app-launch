@@ -3,32 +3,29 @@ import UIKit
 
 @main
 struct TxSolveLauncherApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+
     var body: some Scene {
         WindowGroup {
-            EdgeToEdgeHost {
-                ContentView()
-            }
+            ContentView()
         }
     }
 }
 
-struct EdgeToEdgeHost<Content: View>: UIViewControllerRepresentable {
-    let content: Content
-
-    init(@ViewBuilder content: () -> Content) {
-        self.content = content()
-    }
-
-    func makeUIViewController(context: Context) -> UIHostingController<Content> {
-        let controller = UIHostingController(rootView: content)
-        controller.view.backgroundColor = .white
-        if #available(iOS 16.4, *) {
-            controller.safeAreaRegions = []
+class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        DispatchQueue.main.async {
+            for scene in application.connectedScenes {
+                if let windowScene = scene as? UIWindowScene {
+                    for window in windowScene.windows {
+                        window.frame = UIScreen.main.bounds
+                        window.bounds = UIScreen.main.bounds
+                        window.backgroundColor = UIColor(red: 0.06, green: 0.09, blue: 0.12, alpha: 1.0)
+                    }
+                }
+            }
         }
-        return controller
-    }
-
-    func updateUIViewController(_ uiViewController: UIHostingController<Content>, context: Context) {
-        uiViewController.rootView = content
+        return true
     }
 }
