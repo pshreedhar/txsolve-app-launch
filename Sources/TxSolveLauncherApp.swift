@@ -18,9 +18,10 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         DispatchQueue.main.async {
             for scene in application.connectedScenes {
                 if let windowScene = scene as? UIWindowScene {
+                    let screenBounds = windowScene.screen.bounds
                     for window in windowScene.windows {
-                        window.frame = UIScreen.main.bounds
-                        window.bounds = UIScreen.main.bounds
+                        window.frame = screenBounds
+                        window.bounds = screenBounds
                         window.backgroundColor = UIColor(red: 0.06, green: 0.09, blue: 0.12, alpha: 1.0)
                     }
                 }

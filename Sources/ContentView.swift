@@ -13,7 +13,7 @@ struct ContentView: View {
     var body: some View {
         ZStack(alignment: .top) {
             (activeURL == nil ? Color.white : darkBg)
-                .ignoresSafeArea()
+                .ignoresSafeArea(.all)
 
             if let url = activeURL {
                 VStack(spacing: 0) {
@@ -48,9 +48,10 @@ struct ContentView: View {
 
                     FullCapabilityWebView(url: url, title: $pageTitle)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(darkBg)
+                        .ignoresSafeArea(.all)
                 }
-                .ignoresSafeArea()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .ignoresSafeArea(.all)
             } else {
                 VStack(spacing: 16) {
                     Text("TxSolve")
@@ -85,10 +86,11 @@ struct ContentView: View {
                 .padding(.horizontal, 24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.white)
-                .ignoresSafeArea()
+                .ignoresSafeArea(.all)
             }
         }
-        .ignoresSafeArea()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .ignoresSafeArea(.all)
     }
 }
 
@@ -100,7 +102,10 @@ struct FullCapabilityWebView: UIViewRepresentable {
         Coordinator(self)
     }
 
-    func makeUIView(context: Context) -> WKWebView {
+    func makeUIView(context: Context) -> UIView {
+        let container = UIView(frame: .zero)
+        container.backgroundColor = UIColor(red: 0.06, green: 0.09, blue: 0.12, alpha: 1.0)
+
         let preferences = WKWebpagePreferences()
         preferences.allowsContentJavaScript = true
 
@@ -112,8 +117,8 @@ struct FullCapabilityWebView: UIViewRepresentable {
         config.mediaTypesRequiringUserActionForPlayback = []
         config.websiteDataStore = .default()
 
-        let webView = WKWebView(frame: UIScreen.main.bounds, configuration: config)
-        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        let webView = WKWebView(frame: .zero, configuration: config)
+        webView.translatesAutoresizingMaskIntoConstraints = false
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = true
@@ -126,11 +131,19 @@ struct FullCapabilityWebView: UIViewRepresentable {
         // Standard mobile Safari User-Agent for proper mobile viewport scaling
         webView.customUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
 
+        container.addSubview(webView)
+        NSLayoutConstraint.activate([
+            webView.topAnchor.constraint(equalTo: container.topAnchor),
+            webView.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            webView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: container.trailingAnchor)
+        ])
+
         webView.load(URLRequest(url: url))
-        return webView
+        return container
     }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
+    func updateUIView(_ uiView: UIView, context: Context) {}
 
     class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
         var parent: FullCapabilityWebView
