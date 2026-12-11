@@ -9,80 +9,90 @@ struct ContentView: View {
     private let deepPocketURL = URL(string: "https://www.txsolve.com/testdp")!
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            Color.white
-                .ignoresSafeArea(.all)
+        GeometryReader { proxy in
+            let topInset = proxy.safeAreaInsets.top
 
-            if let url = activeURL {
-                VStack(spacing: 0) {
-                    // Compact custom top bar (height ~36pt) instead of tall standard NavigationBar
-                    HStack(spacing: 8) {
-                        Button(action: {
-                            activeURL = nil
-                            pageTitle = ""
-                        }) {
-                            HStack(spacing: 3) {
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: 13, weight: .semibold))
-                                Text("Home")
-                                    .font(.system(size: 13, weight: .medium))
+            ZStack(alignment: .top) {
+                Color.white
+                    .edgesIgnoringSafeArea(.all)
+
+                if let url = activeURL {
+                    VStack(spacing: 0) {
+                        // Top spacer matching exact Dynamic Island / status bar height so bar isn't covered
+                        Color(.systemGray6)
+                            .frame(height: topInset)
+
+                        // Slim 26pt bar with Home button and centered title
+                        HStack(spacing: 6) {
+                            Button(action: {
+                                activeURL = nil
+                                pageTitle = ""
+                            }) {
+                                HStack(spacing: 2) {
+                                    Image(systemName: "chevron.left")
+                                        .font(.system(size: 12, weight: .semibold))
+                                    Text("Home")
+                                        .font(.system(size: 12, weight: .medium))
+                                }
+                                .foregroundColor(.blue)
                             }
-                            .foregroundColor(.blue)
+
+                            Text(pageTitle.isEmpty ? "TxSolve" : pageTitle)
+                                .font(.system(size: 12, weight: .semibold))
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .frame(maxWidth: .infinity, alignment: .center)
+
+                            Color.clear
+                                .frame(width: 44, height: 1)
+                        }
+                        .padding(.horizontal, 8)
+                        .frame(height: 26)
+                        .background(Color(.systemGray6))
+
+                        FullCapabilityWebView(url: url, title: $pageTitle)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                    .frame(width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing,
+                           height: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom)
+                    .edgesIgnoringSafeArea(.all)
+                } else {
+                    VStack(spacing: 16) {
+                        Text("TxSolve")
+                            .font(.system(size: 28, weight: .bold))
+                            .padding(.bottom, 4)
+
+                        Button(action: {
+                            activeURL = stockRoIURL
+                        }) {
+                            Text("StockRoI")
+                                .font(.headline)
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 16)
+                                .background(Color.blue)
+                                .cornerRadius(12)
                         }
 
-                        Text(pageTitle.isEmpty ? "TxSolve" : pageTitle)
-                            .font(.system(size: 13, weight: .semibold))
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .frame(maxWidth: .infinity, alignment: .center)
-
-                        // Balance left button width for centered title
-                        Color.clear
-                            .frame(width: 48, height: 1)
+                        Button(action: {
+                            activeURL = deepPocketURL
+                        }) {
+                            Text("DeepPocket")
+                                .font(.headline)
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 16)
+                                .background(Color.green)
+                                .cornerRadius(12)
+                        }
                     }
-                    .padding(.horizontal, 10)
-                    .frame(height: 36)
-                    .background(Color(.systemGray6))
-
-                    FullCapabilityWebView(url: url, title: $pageTitle)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.horizontal, 24)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .ignoresSafeArea(.all)
-            } else {
-                VStack(spacing: 16) {
-                    Text("TxSolve")
-                        .font(.system(size: 28, weight: .bold))
-                        .padding(.bottom, 4)
-
-                    Button(action: {
-                        activeURL = stockRoIURL
-                    }) {
-                        Text("StockRoI")
-                            .font(.headline)
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(Color.blue)
-                            .cornerRadius(12)
-                    }
-
-                    Button(action: {
-                        activeURL = deepPocketURL
-                    }) {
-                        Text("DeepPocket")
-                            .font(.headline)
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(Color.green)
-                            .cornerRadius(12)
-                    }
-                }
-                .padding(.horizontal, 24)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .statusBar(hidden: true)
+        .edgesIgnoringSafeArea(.all)
+        .statusBar(hidden: false)
     }
 }
 
