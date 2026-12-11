@@ -1,8 +1,8 @@
 # TxSolveLauncher (iOS)
 
 A lightweight iOS SwiftUI WebView launcher with two buttons:
-1. **StockRoI** -> `https://www.txsolve.com/stockroi99`
-2. **DeepPocket** -> `https://www.txsolve.com/testdp`
+1. **StockRoI** -> 
+2. **DeepPocket** -> 
 
 ## How to Build the `.ipa` via GitHub Actions (No Mac Required)
 
