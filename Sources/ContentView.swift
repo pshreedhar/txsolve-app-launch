@@ -1,6 +1,5 @@
 import SwiftUI
 import WebKit
-import UniformTypeIdentifiers
 
 struct ContentView: View {
     @State private var activeURL: URL?
@@ -10,34 +9,50 @@ struct ContentView: View {
     private let deepPocketURL = URL(string: "https://www.txsolve.com/testdp")!
 
     var body: some View {
-        NavigationStack {
+        ZStack(alignment: .topLeading) {
+            Color.white
+                .ignoresSafeArea(.all)
+
             if let url = activeURL {
                 VStack(spacing: 0) {
-                    FullCapabilityWebView(url: url, title: $pageTitle)
-                        .ignoresSafeArea(edges: .bottom)
-                }
-                .navigationTitle(pageTitle.isEmpty ? "TxSolve" : pageTitle)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .navigationBarLeading) {
+                    // Compact custom top bar (height ~36pt) instead of tall standard NavigationBar
+                    HStack(spacing: 8) {
                         Button(action: {
                             activeURL = nil
                             pageTitle = ""
                         }) {
-                            HStack(spacing: 4) {
+                            HStack(spacing: 3) {
                                 Image(systemName: "chevron.left")
+                                    .font(.system(size: 13, weight: .semibold))
                                 Text("Home")
+                                    .font(.system(size: 13, weight: .medium))
                             }
+                            .foregroundColor(.blue)
                         }
-                    }
-                }
-            } else {
-                VStack(spacing: 24) {
-                    Spacer()
 
+                        Text(pageTitle.isEmpty ? "TxSolve" : pageTitle)
+                            .font(.system(size: 13, weight: .semibold))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .frame(maxWidth: .infinity, alignment: .center)
+
+                        // Balance left button width for centered title
+                        Color.clear
+                            .frame(width: 48, height: 1)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(height: 36)
+                    .background(Color(.systemGray6))
+
+                    FullCapabilityWebView(url: url, title: $pageTitle)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .ignoresSafeArea(.all)
+            } else {
+                VStack(spacing: 16) {
                     Text("TxSolve")
-                        .font(.largeTitle.bold())
-                        .padding(.bottom, 16)
+                        .font(.system(size: 28, weight: .bold))
+                        .padding(.bottom, 4)
 
                     Button(action: {
                         activeURL = stockRoIURL
@@ -46,9 +61,9 @@ struct ContentView: View {
                             .font(.headline)
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 18)
+                            .padding(.vertical, 16)
                             .background(Color.blue)
-                            .cornerRadius(14)
+                            .cornerRadius(12)
                     }
 
                     Button(action: {
@@ -58,16 +73,16 @@ struct ContentView: View {
                             .font(.headline)
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 18)
+                            .padding(.vertical, 16)
                             .background(Color.green)
-                            .cornerRadius(14)
+                            .cornerRadius(12)
                     }
-
-                    Spacer()
                 }
-                .padding(.horizontal, 32)
+                .padding(.horizontal, 24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .statusBar(hidden: true)
     }
 }
 
@@ -96,6 +111,7 @@ struct FullCapabilityWebView: UIViewRepresentable {
         webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = true
         webView.allowsLinkPreview = true
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
 
         // Standard mobile Safari User-Agent for proper mobile viewport scaling
         webView.customUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
