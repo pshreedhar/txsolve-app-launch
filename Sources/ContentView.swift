@@ -1,190 +1,220 @@
 import SwiftUI
 import WebKit
+import UniformTypeIdentifiers
 
 struct ContentView: View {
     @State private var activeURL: URL?
-    @State private var pageTitle: String = ""
 
     private let stockRoIURL = URL(string: "https://www.txsolve.com/stockroi99")!
     private let deepPocketURL = URL(string: "https://www.txsolve.com/testdp")!
 
-    private let darkBg = Color(red: 0.06, green: 0.09, blue: 0.12)
-
     var body: some View {
-        ZStack(alignment: .top) {
-            (activeURL == nil ? Color.white : darkBg)
-                .ignoresSafeArea(.all)
+        if let url = activeURL {
+            ZStack(alignment: .topLeading) {
+                WebContainer(url: url)
+                    .ignoresSafeArea()
 
-            if let url = activeURL {
-                VStack(spacing: 0) {
-                    // Ultra-slim 20pt bar flush at top edge
-                    HStack(spacing: 4) {
-                        Button(action: {
-                            activeURL = nil
-                            pageTitle = ""
-                        }) {
-                            HStack(spacing: 2) {
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: 11, weight: .semibold))
-                                Text("Home")
-                                    .font(.system(size: 11, weight: .medium))
-                            }
-                            .foregroundColor(.yellow)
-                        }
-
-                        Text(pageTitle.isEmpty ? "TxSolve" : pageTitle)
+                Button(action: {
+                    activeURL = nil
+                }) {
+                    HStack(spacing: 3) {
+                        Image(systemName: "chevron.left")
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(.white)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .frame(maxWidth: .infinity, alignment: .center)
-
-                        Color.clear
-                            .frame(width: 38, height: 1)
+                        Text("Home")
+                            .font(.system(size: 11, weight: .semibold))
                     }
+                    .foregroundColor(.yellow)
                     .padding(.horizontal, 8)
-                    .frame(height: 20)
-                    .background(darkBg)
-
-                    FullCapabilityWebView(url: url, title: $pageTitle)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .ignoresSafeArea(.all)
+                    .padding(.vertical, 4)
+                    .background(Color.black.opacity(0.65))
+                    .cornerRadius(6)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .ignoresSafeArea(.all)
-            } else {
-                VStack(spacing: 16) {
-                    Text("TxSolve")
-                        .font(.system(size: 28, weight: .bold))
-                        .foregroundColor(.black)
-                        .padding(.bottom, 4)
-
-                    Button(action: {
-                        activeURL = stockRoIURL
-                    }) {
-                        Text("StockRoI")
-                            .font(.headline)
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(Color.blue)
-                            .cornerRadius(12)
-                    }
-
-                    Button(action: {
-                        activeURL = deepPocketURL
-                    }) {
-                        Text("DeepPocket")
-                            .font(.headline)
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(Color.green)
-                            .cornerRadius(12)
-                    }
-                }
-                .padding(.horizontal, 24)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.white)
-                .ignoresSafeArea(.all)
+                .padding(.leading, 8)
+                .padding(.top, 4)
             }
+            .ignoresSafeArea()
+        } else {
+            VStack(spacing: 16) {
+                Text("TxSolve")
+                    .font(.system(size: 28, weight: .bold))
+                    .foregroundColor(.black)
+
+                Button(action: {
+                    activeURL = stockRoIURL
+                }) {
+                    Text("StockRoI")
+                        .font(.headline)
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(Color.blue)
+                        .cornerRadius(12)
+                }
+
+                Button(action: {
+                    activeURL = deepPocketURL
+                }) {
+                    Text("DeepPocket")
+                        .font(.headline)
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(Color.green)
+                        .cornerRadius(12)
+                }
+            }
+            .padding(.horizontal, 24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.white)
+            .ignoresSafeArea()
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .ignoresSafeArea(.all)
     }
 }
 
-struct FullCapabilityWebView: UIViewRepresentable {
+struct WebContainer: UIViewRepresentable {
     let url: URL
-    @Binding var title: String
 
-    func makeCoordinator() -> Coordinator {
-        Coordinator(self)
-    }
+    func makeCoordinator() -> Coordinator { Coordinator() }
 
-    func makeUIView(context: Context) -> UIView {
-        let container = UIView(frame: .zero)
-        container.backgroundColor = UIColor(red: 0.06, green: 0.09, blue: 0.12, alpha: 1.0)
-
-        let preferences = WKWebpagePreferences()
-        preferences.allowsContentJavaScript = true
-
+    func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
-        config.defaultWebpagePreferences = preferences
+        config.websiteDataStore = .default()
         config.allowsInlineMediaPlayback = true
-        config.allowsAirPlayForMediaPlayback = true
         config.allowsPictureInPictureMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
-        config.websiteDataStore = .default()
+        config.preferences.javaScriptCanOpenWindowsAutomatically = true
+        config.defaultWebpagePreferences.allowsContentJavaScript = true
 
         let webView = WKWebView(frame: .zero, configuration: config)
-        webView.translatesAutoresizingMaskIntoConstraints = false
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = true
-        webView.allowsLinkPreview = true
-        webView.isOpaque = false
-        webView.backgroundColor = UIColor(red: 0.06, green: 0.09, blue: 0.12, alpha: 1.0)
-        webView.scrollView.backgroundColor = UIColor(red: 0.06, green: 0.09, blue: 0.12, alpha: 1.0)
         webView.scrollView.contentInsetAdjustmentBehavior = .never
-
-        // Standard mobile Safari User-Agent for proper mobile viewport scaling
-        webView.customUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
-
-        container.addSubview(webView)
-        NSLayoutConstraint.activate([
-            webView.topAnchor.constraint(equalTo: container.topAnchor),
-            webView.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-            webView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            webView.trailingAnchor.constraint(equalTo: container.trailingAnchor)
-        ])
-
-        webView.load(URLRequest(url: url))
-        return container
+        webView.isInspectable = true
+        webView.load(URLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 60))
+        context.coordinator.webView = webView
+        return webView
     }
 
-    func updateUIView(_ uiView: UIView, context: Context) {}
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
 
-    class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
-        var parent: FullCapabilityWebView
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate,
+                            UIDocumentPickerDelegate, WKDownloadDelegate {
+        weak var webView: WKWebView?
+        private var fileCompletion: (([URL]?) -> Void)?
 
-        init(_ parent: FullCapabilityWebView) {
-            self.parent = parent
-        }
-
-        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            DispatchQueue.main.async {
-                self.parent.title = webView.title ?? ""
-            }
-        }
-
-        // Open target="_blank" or window.open() links in the same WebView
-        func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        // Open target=_blank / window.open links in this same WebView.
+        func webView(_ webView: WKWebView,
+                     createWebViewWith configuration: WKWebViewConfiguration,
+                     for navigationAction: WKNavigationAction,
+                     windowFeatures: WKWindowFeatures) -> WKWebView? {
             if navigationAction.targetFrame == nil {
                 webView.load(navigationAction.request)
             }
             return nil
         }
 
-        // JavaScript alert() support
-        func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
-            let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler() })
-            presentAlert(alert)
+        // Keep web links inside the app; hand off phone, mail, maps and other app schemes.
+        func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+            guard let url = navigationAction.request.url else {
+                decisionHandler(.cancel); return
+            }
+            if ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+                decisionHandler(.allow)
+            } else {
+                UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                decisionHandler(.cancel)
+            }
         }
 
-        // JavaScript confirm() support
-        func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
-            let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(false) })
-            alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler(true) })
-            presentAlert(alert)
+        // JavaScript alert / confirm / prompt support.
+        func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+                     initiatedByFrame frame: WKFrameInfo,
+                     completionHandler: @escaping () -> Void) {
+            presentAlert(title: "Website", message: message, actions: [
+                UIAlertAction(title: "OK", style: .default) { _ in completionHandler() }
+            ])
         }
 
-        private func presentAlert(_ alert: UIAlertController) {
-            guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-                  let root = scene.windows.first?.rootViewController else { return }
-            root.present(alert, animated: true)
+        func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+                     initiatedByFrame frame: WKFrameInfo,
+                     completionHandler: @escaping (Bool) -> Void) {
+            presentAlert(title: "Website", message: message, actions: [
+                UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(false) },
+                UIAlertAction(title: "OK", style: .default) { _ in completionHandler(true) }
+            ])
+        }
+
+        func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String,
+                     defaultText: String?, initiatedByFrame frame: WKFrameInfo,
+                     completionHandler: @escaping (String?) -> Void) {
+            let alert = UIAlertController(title: "Website", message: prompt, preferredStyle: .alert)
+            alert.addTextField { $0.text = defaultText }
+            alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(nil) })
+            alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in
+                completionHandler(alert.textFields?.first?.text)
+            })
+            topViewController()?.present(alert, animated: true)
+        }
+
+        // HTML file inputs: allow selecting files from Files and supported providers.
+        func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+                     initiatedByFrame frame: WKFrameInfo,
+                     completionHandler: @escaping ([URL]?) -> Void) {
+            fileCompletion = completionHandler
+            let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item],
+                                                         asCopy: true)
+            picker.allowsMultipleSelection = parameters.allowsMultipleSelection
+            picker.delegate = self
+            topViewController()?.present(picker, animated: true)
+        }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController,
+                            didPickDocumentsAt urls: [URL]) {
+            fileCompletion?(urls)
+            fileCompletion = nil
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            fileCompletion?(nil)
+            fileCompletion = nil
+        }
+
+        // Native download handling. Files are saved in the app's Documents directory.
+        func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse,
+                     didBecome download: WKDownload) {
+            download.delegate = self
+        }
+
+        func webView(_ webView: WKWebView, navigationAction: WKNavigationAction,
+                     didBecome download: WKDownload) {
+            download.delegate = self
+        }
+
+        func download(_ download: WKDownload, decideDestinationUsing response: URLResponse,
+                      suggestedFilename: String,
+                      completionHandler: @escaping (URL?) -> Void) {
+            let destination = FileManager.default.urls(for: .documentDirectory,
+                                                        in: .userDomainMask)[0]
+                .appendingPathComponent(suggestedFilename)
+            completionHandler(destination)
+        }
+
+        private func presentAlert(title: String, message: String,
+                                  actions: [UIAlertAction]) {
+            let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+            actions.forEach { alert.addAction($0) }
+            topViewController()?.present(alert, animated: true)
+        }
+
+        private func topViewController() -> UIViewController? {
+            let scenes = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+            let root = scenes.flatMap { $0.windows }.first { $0.isKeyWindow }?.rootViewController
+            var top = root
+            while let presented = top?.presentedViewController { top = presented }
+            return top
         }
     }
 }
